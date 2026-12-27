@@ -11,7 +11,8 @@ import fireWhale
 
 def iniciar():    
     app_path = globales.app_path
-    main.queue(max_size=globales.max_size)
+    #api_open=False: sin él, Gradio atiende también pedidos directos que no hacen fila, y varios a la vez pasarían con un solo crédito.
+    main.queue(max_size=globales.max_size, api_open=False)
     main.launch(root_path=app_path, server_port=ambiente.server_port)
 
 #Credit Related Elements
@@ -42,7 +43,6 @@ def marca_click_compra(usuario_firebase):
 with gr.Blocks(theme=globales.tema, title="Splashmix App", head=firehead.head, js=fire.js, css="footer {visibility: hidden}") as main:
     
     arreglo = gr.JSON(visible=False) #Espacio para almacenar el usuario de firebase 
-    api_usada = gr.State(value='') #Guarda el tipo de API usada en la última petición
     
     acheteemeele = gr.HTML("""
 <!-- Google Tag Manager (noscript) -->
@@ -70,18 +70,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             js=fuego.js,        
             )
     
-    def actualizar_api_y_navbar(resultado, console, gen, pers, request: gr.Request):
+    def actualizar_navbar(resultado, request: gr.Request):
         usuario = sesiones.usuario(request)
-        if usuario is None: #Sin sesión no hay a quién cobrarle ni créditos que mostrar.
+        if usuario is None: #Sin sesión no hay créditos que mostrar.
             return gr.Accordion()
-        # Obtiene la API usada desde la variable global de funciones
-        api_tipo = funciones.api_usada_actual if hasattr(funciones, 'api_usada_actual') else ''
-        # Actualiza el estado con la API usada
-        api_usada.value = api_tipo
-        # Llama a actualizador_navbar
-        return sulkuFront.actualizador_navbar(usuario, resultado, console, gen, pers, api_tipo)
-    
-    result.change(actualizar_api_y_navbar, [result, lbl_console, gender, personaje], acordeon2)
+        return sulkuFront.actualizador_navbar(usuario, resultado)
+
+    result.change(actualizar_navbar, result, acordeon2)
 
     btn_logout.click(
             fn=welcome,  # Una función Python, aunque no haga nada relevante para la redirección

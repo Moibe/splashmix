@@ -7,6 +7,7 @@ STARTING = "Neural network loading new trainings, please wait 6 minutes and try 
 HANDSHAKE_ERROR = "Connection error try again."
 NO_FILE = "No file, please add a valid archive."
 NO_FACE = "Unable to detect a face in the image. Please upload a different photo with a clear face."
+NO_PERSONAJE = "Choose a character and try again, no credits were debited."
 NO_POSITION = "Missing body position calculation, please contact me, no credits were debited."
 UNAUTHORIZED = "AI Intermittence, please try again, no credits were debited."
 GENERAL = "Network error, no credits were debited, try again."

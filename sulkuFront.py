@@ -212,6 +212,8 @@ def manejadorExcepciones(excepcion):
         info_window = sulkuMessages.NO_FACE
     elif excepcion == "NO_FILE":
         info_window = sulkuMessages.NO_FILE
+    elif excepcion == "NO_PERSONAJE":
+        info_window = sulkuMessages.NO_PERSONAJE
     elif excepcion == "NO_POSITION": #Solo aplíca para Splashmix.
         info_window = sulkuMessages.NO_POSITION
     elif excepcion == "UNAUTHORIZED": #Solo aplíca para Splashmix.
@@ -239,61 +241,36 @@ def evaluaResultadoUsuario(resultado, personaje):
            
     return resultado, info_window
 
-def actualizador_navbar(usuario, result, info_window, genero=None, personaje=None, api_tipo=None):
-    
-    apertura = False #Cerrado es el valor default del acordeón.
-    
-    #Dependiendo del resultado obtenido deberé debitar o no:     
-    #Cuando no hay imagen (Error directo de mass): error.png
-    if "jpg" in result: #Cuando la imagen es correcta. El resultado es un archivo .jpg
-        #Debita uno de la cuota de ese usuario y despliegalo.
+def cobraYAnota(usuario, resultado, info_window, genero, personaje, api_tipo):
+    """
+    Cobra la imagen, si salió, y anota en los movimientos del usuario qué pasó. Lo llama perform con lo que él mismo
+    obtuvo, así que nada de esto depende de lo que mande el navegador.
+    """
+    if "no-credits" in resultado:
+        fireWhale.agregaMovimiento('usuarios', usuario, 'sin_credito', 0)
+        return
+
+    hubo_imagen = resultado.endswith(".jpg") #Así la deja renombra_imagen; los avisos son .png
+    if hubo_imagen:
         fireWhale.cobrar_token('usuarios', usuario, 'tokens', amount=-globales.costo_work)
-        documento_completo = fireWhale.obtenDocumento('usuarios', usuario) 
-        tokens = documento_completo.get('tokens', None)
-        despliega_creditos = documento_completo.get('despliega_creditos', None)
-        visibilidad = despliega_creditos
-        
-        # Agrega el movimiento de consumo de token con campos opcionales
-        kwargs_movimiento = {}
-        if genero:
-            kwargs_movimiento['genero'] = genero
-        if personaje:
-            kwargs_movimiento['personaje'] = personaje
-        if api_tipo:
-            kwargs_movimiento['api_usada'] = api_tipo
-        
-        fireWhale.agregaMovimiento('usuarios', usuario, 'consumo de token', tokens, **kwargs_movimiento)
-        
-    elif "error.png" in result:
-        # Error en la generación de imagen - registrar movimiento de error
-        documento_completo = fireWhale.obtenDocumento('usuarios', usuario)
-        tokens = documento_completo.get('tokens', None)
-        despliega_creditos = documento_completo.get('despliega_creditos', None)
-        visibilidad = despliega_creditos
-        
-        # Agrega el movimiento de error con el mensaje
-        kwargs_error = {'mensaje_error': info_window}
-        if genero:
-            kwargs_error['genero'] = genero
-        if personaje:
-            kwargs_error['personaje'] = personaje
-        if api_tipo:
-            kwargs_error['api_usada'] = api_tipo
-        
-        fireWhale.agregaMovimiento('usuarios', usuario, 'error', tokens, **kwargs_error)
-        
-    else: 
-        #Controla si se abre el botón de recargar créditos.
-        if "no-credits" in result:
-            apertura = True
-            visibilidad = True
-            fireWhale.agregaMovimiento('usuarios', usuario, 'sin_credito', 0)
-            tokens = 0 
+
+    try:
+        tokens = fireWhale.obtenDato('usuarios', usuario, 'tokens')
+        datos = {'genero': genero, 'personaje': personaje, 'api_usada': api_tipo}
+        datos = {campo: valor for campo, valor in datos.items() if valor}
+        if hubo_imagen:
+            fireWhale.agregaMovimiento('usuarios', usuario, 'consumo de token', tokens, **datos)
         else:
-            apertura = False
-            visibilidad = despliega_creditos #Si el asunto no fue de los créditos, despliega como indique el firestore del usuario. 
-        
-        # tokens = fireWhale.obtenDato('usuarios', usuario, 'tokens') #obtienes
-        # print("Estos son los tokens que tiene actualmente el usuario:", tokens)
-        #Por ahora no debites.
-    return gr.Accordion(label=f"💶Creditos Disponibles: {tokens}", open=apertura, visible=visibilidad) 
+            fireWhale.agregaMovimiento('usuarios', usuario, 'error', tokens, mensaje_error=info_window, **datos)
+    except Exception as e: #Si falla la anotación, el usuario recibe de todos modos la imagen que ya pagó.
+        print(f"No se pudo anotar el movimiento: {type(e).__name__}")
+
+def actualizador_navbar(usuario, result):
+    """
+    Muestra los créditos que le quedan al usuario. Solo lee: el cobro ya lo hizo perform.
+    """
+    documento = fireWhale.obtenDocumento('usuarios', usuario) or {}
+    sin_creditos = "no-credits" in (result or "") #result es None cuando limpian el formulario.
+    #El acordeón se abre solo cuando se acabaron, para que se vea el botón de recargar.
+    return gr.Accordion(label=f"💶Creditos Disponibles: {documento.get('tokens')}", open=sin_creditos,
+                        visible=sin_creditos or documento.get('despliega_creditos', True))

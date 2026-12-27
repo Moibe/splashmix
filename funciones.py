@@ -14,18 +14,33 @@ import splashmix.configuracion as configuracion
 mensajes, sulkuMessages = tools.get_mensajes(globales.mensajes_lang)
 
 btn_buy = gr.Button(value="Run") #Usado para cuando activamos el botón inferior de comprar.
-api_usada_actual = ''  # Variable global para almacenar la API usada
 
 def perform(input1, gender, personaje, request: gr.Request):
-    global api_usada_actual
-
     usuario = sesiones.usuario(request) #Lo sabe el servidor desde precarga, no lo dice el navegador.
     if usuario is None:
         resultado, info_window = sulkuFront.sinSesion()
         return resultado, info_window, btn_buy
 
     gender = gender or "superhero" #default es superhero.
-    #Los tokens se checan dentro de perform para estar seguros de que cuenta con los tokens para ejecutar esa operación en particular.
+    resultado, info_window, api = genera(usuario, input1, gender, personaje)
+    #Se cobra aquí y no cuando el navegador recibe la imagen, porque quien llama directo a la API puede no avisar que la recibió.
+    sulkuFront.cobraYAnota(usuario, resultado, info_window, gender, personaje, api)
+    return resultado, info_window, btn_buy
+
+def genera(usuario, input1, gender, personaje):
+    """
+    Intenta sacar la imagen, si al usuario le alcanza. No cobra: de eso se encarga perform.
+
+    Returns:
+        tuple: La ruta de la imagen (o la del aviso, si no salió), el mensaje para el usuario y la API usada.
+    """
+    api = ''
+
+    if not personaje: #Así queda después de "Limpiar". Sin personaje la IA trabajaría en balde.
+        resultado, info_window = sulkuFront.aError(excepcion = "NO_PERSONAJE")
+        return resultado, info_window, api
+
+    #Los tokens se checan aquí para estar seguros de que cuenta con los tokens para ejecutar esa operación en particular.
     tokens = fireWhale.obtenDato('usuarios', usuario, 'tokens')
     
     #1: Reglas sobre autorización si se tiene el crédito suficiente.
@@ -33,7 +48,6 @@ def perform(input1, gender, personaje, request: gr.Request):
         try:
             #La API se elige ahora afuera de mass.
             api, tipo_api, usuario_proveedor = tools.eligeAPI(globales.seleccion_api) #Aquí ya elegiste al usuario proveedor pero no haz elegido su hf token.
-            api_usada_actual = api  # Guardar el nombre de la API usada (ej: "Moibe/InstantID2")
             resultado = mass(input1, gender, personaje, api, usuario_proveedor)
             #Importante: La cuota solo se debita aquí, después de hacer el client.predict.
             #Importante, la quota si se debita porque el proceso la consume aunque marque error (excepto quota).
@@ -64,16 +78,16 @@ def perform(input1, gender, personaje, request: gr.Request):
                     resultado, info_window  = sulkuFront.aError(excepcion = tools.titulizaExcepDeAPI(e))
             
             else: #O sea si el error de la excepción no fue RUNTIME_ERROR (aun siendo error.)
-                return resultado, info_window, btn_buy          
+                return resultado, info_window, api
     else: #Aquí es si no fue error y ya salimos del try más externo, es el else de si tuviste suficientes tokens.
         #Si no hubo autorización. O sea que no hubo créditos.
         fireWhale.editaDato('usuarios', usuario, 'despliega_creditos', True)
         resultado, info_window = sulkuFront.noCredit()
-        return resultado, info_window, btn_buy
+        return resultado, info_window, api
 
     #AQUÍ LLEGARA CUANDO NO ES ERROR DE SISTEMA Y ES DE USUARIO (O LOGRO LA IMAGEN O PUSO UNA SIN ROSTRO DETECTABLE)
     resultado, info_window = sulkuFront.evaluaResultadoUsuario(resultado, personaje) #No fue frenado por falta de crédito o or imagen vacía, paso a la API (se debita)
-    return resultado, info_window, btn_buy
+    return resultado, info_window, api
 
 def mass(input1, gender, hero, api, usuario_proveedor):
 

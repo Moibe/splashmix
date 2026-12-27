@@ -306,16 +306,21 @@ def agregaMovimiento(coleccion, documento_id, tipo_movimiento, tokens, **kwargs)
         print(f"❌ Error al agregar movimiento: {e}")
 
 def verificar_token(id_token):
-    """Verifica el token de ID de Firebase."""
+    """
+    Verifica el token de ID de Firebase.
+
+    Returns:
+        str: El UID del usuario si el token es auténtico y sigue vigente, None en cualquier otro caso.
+    """
+    if not id_token:
+        return None
     try:
-        # Verifica el token y decodifica la información del usuario
-        decoded_token = auth.verify_id_token(id_token, app=app_instance)
-        #uid = decoded_token['uid']
-        uid = decoded_token.get('uid')
-        return uid  # Retorna el UID del usuario si el token es válido
-    except auth.InvalidIdTokenError as e:
-        print(f"Token inválido: {e}")
-        return None  # Retorna None si el token es inválido
+        # Los 10 segundos cubren la diferencia entre el reloj de Google y el del servidor.
+        decoded_token = auth.verify_id_token(id_token, app=app_instance, clock_skew_seconds=10)
+        return decoded_token.get('uid')
+    except Exception as e: #Token falso, vencido o de otro proyecto, o Google no contestó: en todos los casos no hay usuario.
+        print(f"Token no aceptado: {type(e).__name__}") #Solo el tipo, porque el mensaje puede traer el token.
+        return None
 
 def cobrar_token(collection_name, document_id, field_name, amount=1):
     """

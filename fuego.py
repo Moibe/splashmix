@@ -1,7 +1,6 @@
 js = f"""
-function funcion() {{
+async function funcion() {{
     console.log("Ésto es un console log normal desde fuego . js @ PRECARGA")        
-    usuario_firebase = localStorage.getItem('uid');
     country_ip = localStorage.getItem('country_ip');
     country_geolocation = localStorage.getItem('country_geolocation');
     country_header = localStorage.getItem('country_header');
@@ -31,25 +30,32 @@ function funcion() {{
         }}
     }}
     
-    console.log("Éste es el usuario que obtuvo fuego: ", usuario_firebase)
+    // Token de sesión que firma Firebase: es lo único con lo que el servidor reconoce al usuario.
+    // El uid de localStorage no sirve para eso, porque cualquiera lo puede cambiar.
+    const espera = (ms) => new Promise((listo) => setTimeout(listo, ms));
+    const pideToken = async () => {{
+        await window.firebaseListo; // firehead.py ya lo cargó e inició.
+        const user = await new Promise((listo) => {{
+            const deja = firebase.auth().onAuthStateChanged((u) => {{ deja(); listo(u); }});
+        }});
+        return user ? user.getIdToken() : null;
+    }};
+    let id_token = null;
+    try {{
+        id_token = await Promise.race([pideToken(), espera(15000).then(() => null)]);
+    }} catch (e) {{
+        console.log('No se pudo obtener la sesión de Firebase:', e);
+    }}
+
+    console.log("¿Fuego obtuvo sesión de Firebase?: ", id_token !== null)
     console.log("Éste es el country_ip que obtuvo fuego: ", country_ip)
     console.log("Éste es el GA vid que obtuvo fuego: ", ga_vid)
     console.log("Éste es el ads_gclid que obtuvo fuego: ", ads_gclid)
     console.log("Éste es el ads_adgroupid que obtuvo fuego: ", ads_adgroupid)
     
-    // Verificar si resultado está vacío
-    if (!usuario_firebase || usuario_firebase === "" || usuario_firebase === "null" || usuario_firebase === "undefined") {{
-    console.log("Resultado está vacío o es null/undefined, redireccionando...");
-    arreglo = {{gaClient: ga_vid, uid: null, country_ip: country_ip, ads_gclid: ads_gclid, ads_adgroupid: ads_adgroupid}}
-    return arreglo;
-    }} else {{
-    console.log("Resultado no está vacío, si hay user de firebase, no se redirecciona a login.");
-    }}
-    console.log("En resultado que se está enviando es:", ga_vid)
-    console.log(usuario_firebase)
-    arreglo = {{gaClient: ga_vid, uid: usuario_firebase, country_ip: country_ip, country_geolocation: country_geolocation, country_header: country_header, traffic_source: traffic_source, ads_gclid: ads_gclid, ads_adgroupid: ads_adgroupid}}
+    arreglo = {{gaClient: ga_vid, country_ip: country_ip, country_geolocation: country_geolocation, country_header: country_header, traffic_source: traffic_source, ads_gclid: ads_gclid, ads_adgroupid: ads_adgroupid}}
     console.log("El arreglo que se está enviando es:" )
     console.log(arreglo)   
-    return arreglo     
+    return {{...arreglo, id_token: id_token}} // Aparte, para que el token no salga en la consola.
     }}
 """

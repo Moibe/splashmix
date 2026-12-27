@@ -13,4 +13,5 @@ NO_POSITION = "Falta el cálculo de la posición, por favor contáctame, no te f
 UNAUTHORIZED = "Intermitencia en la IA, intenta nuevamente, no te fueron debitados créditos."
 GENERAL = "Error en la red, no te fueron debitados créditos, intenta otra vez."
 QUOTA = "Intermitencia de la IA, no te fueron debitados créditos, intenta otra vez."
+SIN_SESION = "Tu sesión no está activa, no te fueron debitados créditos. Refresca la página (F5) o vuelve a iniciar sesión."
 ELSE = "Error. No te fueron debitados créditos."

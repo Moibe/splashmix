@@ -11,4 +11,5 @@ NO_POSITION = "Missing body position calculation, please contact me, no credits 
 UNAUTHORIZED = "AI Intermittence, please try again, no credits were debited."
 GENERAL = "Network error, no credits were debited, try again."
 QUOTA = "AI intermitence, no credits were debited, please try again."
+SIN_SESION = "Your session is not active, no credits were debited. Please refresh the page (F5) or log in again."
 ELSE = "Error. No credits were debited."

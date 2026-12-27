@@ -1,7 +1,25 @@
+import fireconfig
+
 head = """
-<script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>  
+<script>
+    // Firebase se carga e inicia aquí, y quien lo use espera a firebaseListo. Gradio mete los scripts del head sin respetar
+    // su orden, así que con internet lento fire.js corría antes de que Firebase llegara y nunca se iniciaba.
+    window.firebaseListo = (async () => {
+        """ + fireconfig.firebase_config + """
+        const carga = (parte) => new Promise((listo, falla) => {
+            const script = document.createElement('script');
+            script.src = 'https://www.gstatic.com/firebasejs/10.7.0/firebase-' + parte + '-compat.js';
+            script.onload = listo;
+            script.onerror = () => falla(new Error('No se pudo cargar Firebase ' + parte));
+            document.head.appendChild(script);
+        });
+        await carga('app');
+        await carga('auth');
+        firebase.initializeApp(firebaseConfig);
+        carga('firestore').catch((e) => console.log(e));
+    })();
+    window.firebaseListo.catch((e) => console.log('Firebase no está disponible:', e));
+</script>
     <script>
     console.log("Hola estoy en HEAD.js de firehead.py @ BLOCKS")  
     </script>

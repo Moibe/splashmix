@@ -3,6 +3,7 @@ import inputs
 import ambiente
 import globales
 import funciones
+import sesiones
 import sulkuFront
 import gradio as gr
 import firehead, fire, fuego
@@ -41,7 +42,6 @@ def marca_click_compra(usuario_firebase):
 with gr.Blocks(theme=globales.tema, title="Splashmix App", head=firehead.head, js=fire.js, css="footer {visibility: hidden}") as main:
     
     arreglo = gr.JSON(visible=False) #Espacio para almacenar el usuario de firebase 
-    usuario_firebase = gr.Text(visible=False)
     api_usada = gr.State(value='') #Guarda el tipo de API usada en la última petición
     
     acheteemeele = gr.HTML("""
@@ -64,13 +64,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     with gr.Row():
         demo = gr.Interface(
             fn=funciones.perform,
-            inputs=[input1, gender, personaje, usuario_firebase], 
+            inputs=[input1, gender, personaje], 
             outputs=[result, lbl_console, boton_comprar], 
             flagging_mode=globales.flag,
             js=fuego.js,        
             )
     
-    def actualizar_api_y_navbar(usuario, resultado, console, gen, pers):
+    def actualizar_api_y_navbar(resultado, console, gen, pers, request: gr.Request):
+        usuario = sesiones.usuario(request)
+        if usuario is None: #Sin sesión no hay a quién cobrarle ni créditos que mostrar.
+            return gr.Accordion()
         # Obtiene la API usada desde la variable global de funciones
         api_tipo = funciones.api_usada_actual if hasattr(funciones, 'api_usada_actual') else ''
         # Actualiza el estado con la API usada
@@ -78,7 +81,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         # Llama a actualizador_navbar
         return sulkuFront.actualizador_navbar(usuario, resultado, console, gen, pers, api_tipo)
     
-    result.change(actualizar_api_y_navbar, [usuario_firebase, result, lbl_console, gender, personaje], acordeon2)
+    result.change(actualizar_api_y_navbar, [result, lbl_console, gender, personaje], acordeon2)
 
     btn_logout.click(
             fn=welcome,  # Una función Python, aunque no haga nada relevante para la redirección
@@ -92,5 +95,5 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             outputs=[],
             js=script_buy #Quizá aquí en el futuro necesite un reload con params.
             )
-    main.load(sulkuFront.precarga, arreglo, [usuario_firebase, acordeon, btn_logout, acordeon2], js=fuego.js)
+    main.load(sulkuFront.precarga, arreglo, [acordeon, btn_logout, acordeon2], js=fuego.js)
 iniciar()

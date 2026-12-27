@@ -4,6 +4,7 @@ import bridges
 import globales
 import fireWhale
 import powerWhale
+import sesiones
 import sulkuFront
 import gradio as gr
 import gradio_client
@@ -15,9 +16,14 @@ mensajes, sulkuMessages = tools.get_mensajes(globales.mensajes_lang)
 btn_buy = gr.Button(value="Run") #Usado para cuando activamos el botón inferior de comprar.
 api_usada_actual = ''  # Variable global para almacenar la API usada
 
-def perform(input1, gender, personaje, usuario):
+def perform(input1, gender, personaje, request: gr.Request):
     global api_usada_actual
-           
+
+    usuario = sesiones.usuario(request) #Lo sabe el servidor desde precarga, no lo dice el navegador.
+    if usuario is None:
+        resultado, info_window = sulkuFront.sinSesion()
+        return resultado, info_window, btn_buy
+
     gender = gender or "superhero" #default es superhero.
     #Los tokens se checan dentro de perform para estar seguros de que cuenta con los tokens para ejecutar esa operación en particular.
     tokens = fireWhale.obtenDato('usuarios', usuario, 'tokens')

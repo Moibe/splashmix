@@ -2,6 +2,7 @@ import random
 import kraken
 import tools
 import globales
+import sesiones
 import fireWhale
 import gradio as gr
 import ga4Analiticas
@@ -31,12 +32,16 @@ def displayTokens(usuario):
     
     result_from_displayTokens = display
 
-def precarga(arreglo):    
+def precarga(arreglo, request: gr.Request):    
     
+    #El usuario sale del token de sesión que firma Firebase. El uid de localstorage no sirve: cualquiera lo puede cambiar.
+    arreglo = arreglo or {}
+    uid = fireWhale.verificar_token(arreglo.pop('id_token', None))
+    sesiones.cierra(request)
+
     #Habrá casos en que regrese null porque entro a la app directo pero no había nadie logueado.
     print(f"En estos casos arreglo es: {arreglo} y su tipo es {type(arreglo)}.")
     
-    uid = arreglo.get('uid')
     gaClient = arreglo.get('gaClient', '')
     country_ip = arreglo.get('country_ip', '')
     country_geolocation = arreglo.get('country_geolocation', '')
@@ -52,7 +57,7 @@ def precarga(arreglo):
         mensaje = 'Necesitas loguearte al sistema.'
         mensaje2 = ''
         
-        return uid, gr.Accordion(label=mensaje, open=True), gr.Button(value="Login 👋🏻"), gr.Accordion(label=mensaje2, open=False)
+        return gr.Accordion(label=mensaje, open=True), gr.Button(value="Login 👋🏻"), gr.Accordion(label=mensaje2, open=False)
     
     else: #Si si hubo uid continuas el camino normal.       
         #Agrega que cuando si haya uid, y cheque el user agrege el country_ip y demás si no los tenía
@@ -60,6 +65,7 @@ def precarga(arreglo):
         #Inicialización de mensajes en éste punto. 
         mensaje = 'Refresca la página con F5 por favor.'
         mensaje2 = ''
+        display_credits = False
         try:
             email, displayName = fireWhale.obtenDatosUIDFirebase(uid)
             print(f"Email: {email}, displayName: {displayName}.")
@@ -97,7 +103,7 @@ def precarga(arreglo):
                                 #Configura el banner de mensajes y promociones solo para usuarios que no han comprado.
                             #Ahora los mensajes van a varias de forma random. Antes ->lbl_info_welcome  ahora-> 
                             print("Por poner num_mensaje...")
-                            num_mensaje = random.randint(0, 5)
+                            num_mensaje = random.randrange(len(mensajes.mensajes_usuario))
                             gr.Info(title="¡Bienvenido!", message=mensajes.mensajes_usuario[num_mensaje], duration=None, visible=display_banner)
                     
                         print(f"Tokens: {tokens}.")
@@ -157,10 +163,11 @@ def precarga(arreglo):
         except Exception as e:
             print(f"Excepción: {e}")
         print("Display credits es: ", display_credits)
-        # Retorna documento_id si existe (para usuarios existentes), sino uid (para usuarios nuevos o inválidos)
-        usuario_a_retornar = documento_id if documento_id else uid
+        # Sin documento (usuario inválido o falla de Firestore) no se abre sesión: no podrá generar hasta que refresque.
+        if documento_id:
+            sesiones.abre(request, documento_id)
         print("A punto de terminar, mensaje es:", mensaje)
-        return usuario_a_retornar, gr.Accordion(label=mensaje, open=False), gr.Button(), gr.Accordion(label=mensaje2, open=False, visible=display_credits)  
+        return gr.Accordion(label=mensaje, open=False), gr.Button(), gr.Accordion(label=mensaje2, open=False, visible=display_credits)  
 
 def visualizar_creditos(nuevos_creditos, usuario):
 
@@ -177,6 +184,11 @@ def noCredit():
     info_window = sulkuMessages.out_of_credits
     path = 'images/no-credits.png'
     return path, info_window 
+
+def sinSesion():
+    info_window = sulkuMessages.SIN_SESION
+    path = 'images/error.png'
+    return path, info_window
 
 def aError(excepcion):
     #print("La excepción es:", excepcion)

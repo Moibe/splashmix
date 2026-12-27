@@ -1,5 +1,3 @@
-import fireconfig
-
 js = f"""
 function normal(a) {{
 
@@ -51,10 +49,7 @@ function normal(a) {{
     }}
     
     // El resto de tu código
-    {fireconfig.firebase_config}
-    firebase.initializeApp(firebaseConfig);
-    const provider = new firebase.auth.GoogleAuthProvider();
-    
+    window.firebaseListo.then(() => {{ // firehead.py ya lo cargó e inició.
     firebase.auth().onAuthStateChanged((user) => {{
         if (user) {{
         console.log("Hay usuario...", user)
@@ -74,6 +69,7 @@ function normal(a) {{
             //localStorage.setItem('usuario', ""); 
         }}
     }})
+    }}).catch((e) => console.log("No se pudo revisar la sesión:", e))
 
     console.log("Estoy por retornar resultado...")
     return resultado

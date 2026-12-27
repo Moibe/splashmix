@@ -38,4 +38,6 @@ credits_visibility = False
 
 posicion_marker = False
 
-proveedores = ['irina', 'moibe', 'servidoria', 'desarrolloia', 'sun', 'sosa', 'buzzword']
+#Solo cuentas gratuitas. moibe y servidoria son PRO: al pasarse de su cuota diaria, Hugging Face les cobra créditos prepagados
+#sin avisar, y esta app no revisa la cuota real antes de cada imagen (splashmix.ink sí, con su freno).
+proveedores = ['irina', 'desarrolloia', 'sun', 'sosa', 'buzzword']

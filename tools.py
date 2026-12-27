@@ -1,4 +1,5 @@
 import os 
+import re
 import time
 import random
 import bridges
@@ -127,7 +128,7 @@ def titulizaExcepDeAPI(e):
         resultado = "PAUSED" 
     elif "The read operation timed out" in str(e): #IMPORTANTE, ESTO TAMBIÉN SUCEDE CUANDO LA DESPIERTAS Y ES INSTANTÁNEO.
         resultado = "STARTING"
-    elif "GPU quota" in str(e): 
+    elif re.search(r"gpu quota|zerogpu\b.*\b(limit|quota|credits)", str(e), re.I): #Se acabaron los segundos o los usos del día de esa cuenta.
         resultado = "QUOTA"
         #resultado = recortadorQuota(str(e)) #Cuando se trata de quota regresa el resultado completo convertido a string.
     elif "handshake operation timed out" in str(e):
